@@ -162,7 +162,7 @@ func (s *Service) recordDelivery(ctx context.Context, kind, sourceID, deliveryID
 	})
 }
 
-// withCode 将成功消费与业务提交放在同一事务，错误次数则单独提交后返回错误。
+// withCode 将成功消费与业务提交放在同一事务，错误次数独立提交，累计三次后正确码也失效。
 func (s *Service) withCode(ctx context.Context, email, purpose, code string, action func(pgx.Tx) error) error {
 	tx, err := s.pool.Begin(ctx)
 	if err != nil {
@@ -184,7 +184,7 @@ func (s *Service) withCode(ctx context.Context, email, purpose, code string, act
 	if err != nil {
 		return err
 	}
-	if consumed != nil || revoked != nil || !time.Now().Before(expires) || failures >= 5 || (status != "accepted" && status != "unknown") {
+	if consumed != nil || revoked != nil || !time.Now().Before(expires) || failures >= 3 || (status != "accepted" && status != "unknown") {
 		return platform.Fail(400, "invalid_code", "验证码无效或已过期，请重新获取")
 	}
 	actual := keyedDigest(s.secret, "otp", id, email, purpose, strings.TrimSpace(code))
