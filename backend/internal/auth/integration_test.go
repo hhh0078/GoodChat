@@ -288,13 +288,13 @@ func TestOTPTransactions(t *testing.T) {
 	if code == wrong {
 		wrong = "999999"
 	}
-	for attempt := 0; attempt < 5; attempt++ {
+	for attempt := 0; attempt < 3; attempt++ {
 		if err := f.service.withCode(ctx, email, "register", wrong, noop); err == nil {
 			t.Fatal("错误验证码被接受")
 		}
 	}
 	var attempts int
-	if err := f.pool.QueryRow(ctx, "SELECT failed_attempts FROM email_challenges WHERE email=$1", email).Scan(&attempts); err != nil || attempts != 5 {
+	if err := f.pool.QueryRow(ctx, "SELECT failed_attempts FROM email_challenges WHERE email=$1", email).Scan(&attempts); err != nil || attempts != 3 {
 		t.Fatal("错误次数未独立持久提交")
 	}
 	if err := f.service.withCode(ctx, email, "register", code, noop); err == nil {
