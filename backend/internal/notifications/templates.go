@@ -30,7 +30,7 @@ type Mail struct {
 var Definitions = []Definition{
 	{"admin_invitation", "GoodChat 管理员开通邀请", "平台已为您开通「{tenant}」。请验证受邀邮箱并设置密码，邀请7天有效。此邮件不包含初始密码；首次接受初始管理员邀请会成为本租户所有者。", "接受邀请", "/accept-invitation", true},
 	{"lead", "GoodChat 新的待处理留言", "收到新的待处理留言，编号：{reference}。邮件不包含客户联系方式、聊天正文或附件。", "查看留言", "/console/automation", false},
-	{aiGapKind, "GoodChat AI 需要补充知识", "租户：{tenant}\n访客问题：{question}\n缺失说明：{reason}\n\n请提供准确答复。链接有效期为 72 小时（{expires_at} 到期），同一事项仅接受首次提交。", "补充知识", "/ai-gap", true},
+	{aiGapKind, "GoodChat AI 需要补充知识", "租户：{tenant}\n访客问题：{question}\n缺失说明：{reason}\n\n请提供准确答复。链接有效期为 72 小时（{expires_at} 到期），同一事项仅接受首次提交。", "在网页填写", "/ai-gap", true},
 	{"code_register", "GoodChat 注册验证码", "您的注册验证码为：{code}\n验证码5分钟内有效，仅限本次用途。重新申请后旧码失效。请勿转告他人。", "", "", true},
 	{"code_login", "GoodChat 登录验证码", "您的登录验证码为：{code}\n验证码5分钟内有效，仅限本次用途。重新申请后旧码失效。请勿转告他人。", "", "", true},
 	{"code_reset_password", "GoodChat 重置密码验证码", "您的重置密码验证码为：{code}\n验证码5分钟内有效，仅限本次用途。重新申请后旧码失效。请勿转告他人。", "", "", true},
@@ -163,13 +163,6 @@ func Render(origin, locale, zone string, d Definition, params map[string]string,
 		textBody += unsubscribeLine
 	}
 	data := map[string]string{"Unsubscribe": params["_unsubscribe_url"], "UnsubscribeLabel": localization.Format(locale, "取消此类邮件订阅"), "Subject": subject, "Body": body, "Button": button, "Link": link, "Footer": footer, "Lang": locale}
-	if d.Kind == aiGapKind {
-		u.RawQuery, u.Fragment = "", ""
-		data["GapAction"], data["GapToken"], data["GapTimezone"] = u.String(), params["token"], zone
-		data["GapLabel"] = localization.Format(locale, "补充的准确答复")
-		data["GapSubmit"] = localization.Format(locale, "提交补充")
-		data["GapFallback"] = localization.Format(locale, "在网页填写")
-	}
 	var rich bytes.Buffer
 	if err := frame.Execute(&rich, data); err != nil {
 		return Mail{}, err
@@ -177,20 +170,7 @@ func Render(origin, locale, zone string, d Definition, params map[string]string,
 	return Mail{Subject: subject, Body: textBody + "\n\n" + footer, HTML: rich.String(), Version: version, UnsubscribeURL: params["_unsubscribe_header"]}, nil
 }
 
-var frame = template.Must(template.New("mail").Parse(`<!doctype html><html lang="{{.Lang}}"><head><meta charset="utf-8"></head><body style="margin:0;background:#f4f7fb;color:#182338;font-family:Arial,sans-serif"><table role="presentation" width="100%"><tr><td align="center" style="padding:28px 12px"><table role="presentation" width="100%" style="max-width:600px;background:#fff;border:1px solid #dde5ef;border-radius:12px"><tr><td style="padding:28px"><div style="font-size:24px;font-weight:bold;color:#1455ff">GoodChat</div><h1 style="font-size:21px;line-height:1.5">{{.Subject}}</h1><div style="white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.8">{{.Body}}</div>{{if .GapAction}}{{template "gap-form" .}}{{else if .Link}}<p style="margin:28px 0"><a href="{{.Link}}" style="display:inline-block;padding:13px 22px;background:#1455ff;color:#fff;text-decoration:none;border-radius:6px">{{.Button}}</a></p>{{end}}<hr style="border:0;border-top:1px solid #e3e8f0"><p style="font-size:12px;color:#526176;line-height:1.7">{{.Footer}}</p>{{if .Unsubscribe}}<p><a href="{{.Unsubscribe}}">{{.UnsubscribeLabel}}</a></p>{{end}}</td></tr></table></td></tr></table></body></html>` + gapMailForm))
-
-// gapMailForm 限制邮件答复长度以适应 GET 请求行，网页入口支持更长的答复。
-const gapMailForm = `{{define "gap-form"}}
-<form action="{{.GapAction}}" method="get" accept-charset="UTF-8" target="_blank" rel="noreferrer" style="margin:24px 0 12px">
-  <input type="hidden" name="token" value="{{.GapToken}}">
-  <input type="hidden" name="lang" value="{{.Lang}}">
-  <input type="hidden" name="timezone" value="{{.GapTimezone}}">
-  <label for="goodchat-gap-answer" style="display:block;font-weight:bold;margin-bottom:8px">{{.GapLabel}}</label>
-  <textarea id="goodchat-gap-answer" name="answer" rows="4" maxlength="500" required style="display:block;box-sizing:border-box;width:100%;padding:10px;border:1px solid #8393aa;border-radius:6px;font:inherit"></textarea>
-  <input type="submit" value="{{.GapSubmit}}" style="margin-top:12px;padding:13px 22px;background:#1455ff;color:#fff;border:0;border-radius:6px;font:inherit;cursor:pointer">
-</form>
-<p style="margin:12px 0 24px"><a href="{{.Link}}">{{.GapFallback}}</a></p>
-{{end}}`
+var frame = template.Must(template.New("mail").Parse(`<!doctype html><html lang="{{.Lang}}"><head><meta charset="utf-8"></head><body style="margin:0;background:#f4f7fb;color:#182338;font-family:Arial,sans-serif"><table role="presentation" width="100%"><tr><td align="center" style="padding:28px 12px"><table role="presentation" width="100%" style="max-width:600px;background:#fff;border:1px solid #dde5ef;border-radius:12px"><tr><td style="padding:28px"><div style="font-size:24px;font-weight:bold;color:#1455ff">GoodChat</div><h1 style="font-size:21px;line-height:1.5">{{.Subject}}</h1><div style="white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.8">{{.Body}}</div>{{if .Link}}<p style="margin:28px 0"><a href="{{.Link}}" style="display:inline-block;padding:13px 22px;background:#1455ff;color:#fff;text-decoration:none;border-radius:6px">{{.Button}}</a></p>{{end}}<hr style="border:0;border-top:1px solid #e3e8f0"><p style="font-size:12px;color:#526176;line-height:1.7">{{.Footer}}</p>{{if .Unsubscribe}}<p><a href="{{.Unsubscribe}}">{{.UnsubscribeLabel}}</a></p>{{end}}</td></tr></table></td></tr></table></body></html>`))
 
 // LocalTime 显示明确的收件人本地时间及IANA时区，不依赖服务器时区。
 func LocalTime(at time.Time, zone string) string {
