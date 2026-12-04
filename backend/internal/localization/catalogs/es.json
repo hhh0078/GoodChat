@@ -4214,5 +4214,6 @@
   "ma9de698e": "Hemos recibido tu respuesta. La tarea se cerrará automáticamente cuando se publique.",
   "mb37e57fc": "Pregunta del visitante",
   "me9d412e7": "Organización: {tenant}\nPregunta del visitante: {question}\nInformación que falta: {reason}\n\nAporta una respuesta precisa. El enlace es válido durante 72 horas y caduca el {expires_at}. Solo se acepta la primera respuesta.",
-  "mf145ee31": "No se pudo publicar. Vuelve a intentarlo o revisa la base de conocimiento."
+  "mf145ee31": "No se pudo publicar. Vuelve a intentarlo o revisa la base de conocimiento.",
+  "m509f7cd3": "Responder en la web"
 }

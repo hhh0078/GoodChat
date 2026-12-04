@@ -2,14 +2,36 @@
 "use client";
 
 import { Alert, Button, Card, Input, Spin } from "antd";
-import { useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { useTranslator } from "@/i18n/use-translator";
 import { api, ApiError, errorMessage } from "@/lib/api";
 import styles from "./gap-mail-form.module.css";
 
 type GapDetails = { tenant: string; question: string; reason: string };
 
-/** AIGapMailForm 仅通过请求正文发送邮件凭证，写入成功后切换至已提交页面状态。 */
+/** readMailRequest 读取邮件 GET 表单，清理查询参数，保留可供刷新使用的片段凭证。 */
+function readMailRequest() {
+  const url = new URL(location.href);
+  const queryTokens = url.searchParams.getAll("token");
+  const answers = url.searchParams.getAll("answer");
+  const fromForm = queryTokens.length > 0 || answers.length > 0;
+  const token = fromForm
+    ? queryTokens.length === 1
+      ? queryTokens[0]
+      : ""
+    : new URLSearchParams(url.hash.slice(1)).get("token") || "";
+  const initialAnswer = fromForm && answers.length === 1 ? answers[0].trim() : "";
+  if (fromForm) {
+    url.searchParams.delete("token");
+    url.searchParams.delete("answer");
+    url.searchParams.delete("view");
+    url.hash = token ? new URLSearchParams({ token }).toString() : "";
+    history.replaceState(history.state, "", url);
+  }
+  return { token, initialAnswer, started: false };
+}
+
+/** AIGapMailForm 自动保存邮件 GET 带入的答复，也允许从备用链接打开网页表单。 */
 export function AIGapMailForm() {
   const tr = useTranslator();
   const [details, setDetails] = useState<GapDetails | null>(null);
@@ -20,10 +42,37 @@ export function AIGapMailForm() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const [reload, setReload] = useState(0);
+  const request = useRef<ReturnType<typeof readMailRequest> | null>(null);
+
+  /** save 在服务端确认写入后展示提交回执，失败时保留答复供用户重试。 */
+  const save = useCallback(async (token: string, value: string) => {
+    setBusy(true);
+    setError(null);
+    try {
+      await api("/public/ai-gap", { method: "POST", bodyJSON: { token, answer: value } });
+      const confirmationURL = new URL(location.href);
+      confirmationURL.searchParams.set("view", "success");
+      history.replaceState(history.state, "", confirmationURL);
+      setState("success");
+    } catch (problem) {
+      if (problem instanceof ApiError && problem.code === "ai_gap_already_handled") {
+        setState("already");
+      } else if (problem instanceof ApiError && problem.code === "ai_gap_link_invalid") {
+        setState("unavailable");
+        setError(problem);
+      } else {
+        setState("ready");
+        setError(problem);
+      }
+    } finally {
+      setBusy(false);
+    }
+  }, []);
 
   useEffect(() => {
     const controller = new AbortController();
-    const token = new URLSearchParams(location.hash.slice(1)).get("token");
+    const mail = (request.current ??= readMailRequest());
+    const { token, initialAnswer } = mail;
     if (!token) {
       setState("unavailable");
       return;
@@ -38,7 +87,13 @@ export function AIGapMailForm() {
       .then((gap) => {
         if (controller.signal.aborted) return;
         setDetails(gap);
-        setState("ready");
+        if (initialAnswer && !mail.started) {
+          mail.started = true;
+          setAnswer(initialAnswer);
+          void save(token, initialAnswer);
+        } else {
+          setState("ready");
+        }
       })
       .catch((problem: unknown) => {
         if (controller.signal.aborted) return;
@@ -51,32 +106,13 @@ export function AIGapMailForm() {
         }
       });
     return () => controller.abort();
-  }, [reload]);
+  }, [reload, save]);
 
-  /** submit 保存客服填写的答复，在服务端确认写入后展示提交回执。 */
-  async function submit(event: FormEvent<HTMLFormElement>) {
+  /** submit 处理从备用入口打开的网页表单。 */
+  function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (busy || !answer.trim()) return;
-    const token = new URLSearchParams(location.hash.slice(1)).get("token");
-    setBusy(true);
-    setError(null);
-    try {
-      await api("/public/ai-gap", { method: "POST", bodyJSON: { token, answer } });
-      const confirmationURL = new URL(location.href);
-      confirmationURL.searchParams.set("view", "success");
-      history.replaceState(history.state, "", confirmationURL);
-      setState("success");
-    } catch (problem) {
-      if (problem instanceof ApiError && problem.code === "ai_gap_already_handled") {
-        setState("already");
-      } else if (problem instanceof ApiError && problem.code === "ai_gap_link_invalid") {
-        setState("unavailable");
-        setError(problem);
-      } else {
-        setError(problem);
-      }
-    } finally {
-      setBusy(false);
+    if (!busy && answer.trim() && request.current?.token) {
+      void save(request.current.token, answer);
     }
   }
 
@@ -117,7 +153,7 @@ export function AIGapMailForm() {
               <dt>{tr("缺失说明")}</dt>
               <dd>{details.reason}</dd>
             </dl>
-            <form onSubmit={(event) => void submit(event)} className={styles.form}>
+            <form onSubmit={submit} className={styles.form}>
               <label htmlFor="ai-gap-answer">{tr("补充的准确答复")}</label>
               <Input.TextArea
                 id="ai-gap-answer"

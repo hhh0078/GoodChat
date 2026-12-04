@@ -106,3 +106,32 @@ func TestAIGapGrantExpiresAt72Hours(t *testing.T) {
 		t.Fatal("过期链接仍可提交")
 	}
 }
+
+// TestAIGapEmailForm 验证邮件原生 GET 表单传递答复、凭证和收件人偏好，并保留网页入口。
+func TestAIGapEmailForm(t *testing.T) {
+	d, _ := Find(aiGapKind)
+	locale, zone := "ja", "Asia/Tokyo"
+	params := map[string]string{"token": "example-token", "tenant": "Tenant", "question": "<script>test</script>", "reason": "Explanation", "expires_at": "Tomorrow"}
+	mail, err := Render("https://goodchat.example", locale, zone, d, params,
+		localization.Text(locale, d.Subject), localization.Text(locale, d.Body), localization.Text(locale, d.Button), -1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{
+		`<meta charset="utf-8">`,
+		`<form action="https://goodchat.example/ai-gap" method="get" accept-charset="UTF-8"`,
+		`name="token" value="example-token"`,
+		`name="lang" value="ja"`,
+		`name="timezone" value="Asia/Tokyo"`,
+		`name="answer" rows="4" maxlength="500" required`,
+		`type="submit" value="回答を送信"`,
+		`#token=example-token">ウェブページで入力</a>`,
+	} {
+		if !strings.Contains(mail.HTML, want) {
+			t.Fatalf("邮件缺少 %s", want)
+		}
+	}
+	if strings.Contains(mail.HTML, "<script>") || !strings.Contains(mail.Body, "#token=example-token") {
+		t.Fatal("邮件必须转义业务文本并保留纯文本链接")
+	}
+}

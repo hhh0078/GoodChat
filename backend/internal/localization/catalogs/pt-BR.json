@@ -4214,5 +4214,6 @@
   "ma9de698e": "Recebemos sua resposta. A tarefa será concluída automaticamente após a publicação.",
   "mb37e57fc": "Pergunta do visitante",
   "me9d412e7": "Organização: {tenant}\nPergunta do visitante: {question}\nInformação que falta: {reason}\n\nForneça uma resposta precisa. O link é válido por 72 horas e expira em {expires_at}. Apenas o primeiro envio será aceito.",
-  "mf145ee31": "A publicação falhou. Tente publicar novamente ou consulte a base de conhecimento."
+  "mf145ee31": "A publicação falhou. Tente publicar novamente ou consulte a base de conhecimento.",
+  "m509f7cd3": "Responder no site"
 }

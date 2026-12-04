@@ -37,6 +37,10 @@ export function proxy(request: NextRequest) {
     ? NextResponse.rewrite(url, { request: { headers: head } })
     : NextResponse.next({ request: { headers: head } });
   response.headers.set("Vary", "Accept-Language, Cookie");
+  if (url.pathname === "/ai-gap") {
+    response.headers.set("Cache-Control", "private, no-store");
+    response.headers.set("Referrer-Policy", "no-referrer");
+  }
   return response;
 }
 export const config = { matcher: ["/((?!api/|ws/|_next/|.*\\.[a-zA-Z0-9]+$).*)"] };
