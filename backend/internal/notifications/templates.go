@@ -30,6 +30,7 @@ type Mail struct {
 var Definitions = []Definition{
 	{"admin_invitation", "GoodChat 管理员开通邀请", "平台已为您开通「{tenant}」。请验证受邀邮箱并设置密码，邀请7天有效。此邮件不包含初始密码；首次接受初始管理员邀请会成为本租户所有者。", "接受邀请", "/accept-invitation", true},
 	{"lead", "GoodChat 新的待处理留言", "收到新的待处理留言，编号：{reference}。邮件不包含客户联系方式、聊天正文或附件。", "查看留言", "/console/automation", false},
+	{aiGapKind, "GoodChat AI 需要补充知识", "租户：{tenant}\n访客问题：{question}\n缺失说明：{reason}\n\n请提供准确答复。链接有效期为 72 小时（{expires_at} 到期），同一事项仅接受首次提交。", "补充知识", "/ai-gap", true},
 	{"code_register", "GoodChat 注册验证码", "您的注册验证码为：{code}\n验证码5分钟内有效，仅限本次用途。重新申请后旧码失效。请勿转告他人。", "", "", true},
 	{"code_login", "GoodChat 登录验证码", "您的登录验证码为：{code}\n验证码5分钟内有效，仅限本次用途。重新申请后旧码失效。请勿转告他人。", "", "", true},
 	{"code_reset_password", "GoodChat 重置密码验证码", "您的重置密码验证码为：{code}\n验证码5分钟内有效，仅限本次用途。重新申请后旧码失效。请勿转告他人。", "", "", true},
@@ -54,7 +55,7 @@ var Definitions = []Definition{
 	{"test", "GoodChat 邮件发送测试", "这是一封由平台管理员主动发送的测试邮件。语言：{name}；时区：{reference}。", "打开GoodChat", "/console", true},
 }
 var variable = regexp.MustCompile(`\{([a-z_]+)\}`)
-var allowed = map[string]bool{"tenant": true, "name": true, "code": true, "expires_at": true, "amount": true, "balance": true, "reference": true, "sessions": true, "tokens": true, "occurred_at": true}
+var allowed = map[string]bool{"tenant": true, "name": true, "code": true, "expires_at": true, "amount": true, "balance": true, "reference": true, "sessions": true, "tokens": true, "occurred_at": true, "question": true, "reason": true}
 
 // Find 仅返回已注册场景，拒绝任意发信模板代码。
 func Find(kind string) (Definition, bool) {
@@ -125,22 +126,34 @@ func Render(origin, locale, zone string, d Definition, params map[string]string,
 		}
 		q.Set("token", params["token"])
 	}
+	if d.Kind == aiGapKind {
+		if params["token"] == "" {
+			return Mail{}, fmt.Errorf("补充链接凭证缺失")
+		}
+		u.Fragment = "token=" + params["token"]
+	}
 	u.RawQuery = q.Encode()
 	link := ""
+	textBody := body
 	if d.Path != "" {
 		link = u.String()
-		body += "\n\n" + button + "：" + link
+		textBody += "\n\n" + button + "：" + link
+		if d.Kind != aiGapKind {
+			body = textBody
+		}
 	}
 	footer := localization.Format(locale, "如果不是您本人操作，请忽略本邮件或联系企业管理员。")
 	if params["_unsubscribe_url"] != "" {
-		body += "\n\n" + localization.Format(locale, "取消此类邮件订阅") + "：" + params["_unsubscribe_url"]
+		unsubscribeLine := "\n\n" + localization.Format(locale, "取消此类邮件订阅") + "：" + params["_unsubscribe_url"]
+		body += unsubscribeLine
+		textBody += unsubscribeLine
 	}
 	data := map[string]string{"Unsubscribe": params["_unsubscribe_url"], "UnsubscribeLabel": localization.Format(locale, "取消此类邮件订阅"), "Subject": subject, "Body": body, "Button": button, "Link": link, "Footer": footer, "Lang": locale}
 	var rich bytes.Buffer
 	if err := frame.Execute(&rich, data); err != nil {
 		return Mail{}, err
 	}
-	return Mail{Subject: subject, Body: body + "\n\n" + footer, HTML: rich.String(), Version: version, UnsubscribeURL: params["_unsubscribe_header"]}, nil
+	return Mail{Subject: subject, Body: textBody + "\n\n" + footer, HTML: rich.String(), Version: version, UnsubscribeURL: params["_unsubscribe_header"]}, nil
 }
 
 var frame = template.Must(template.New("mail").Parse(`<!doctype html><html lang="{{.Lang}}"><body style="margin:0;background:#f4f7fb;color:#182338;font-family:Arial,sans-serif"><table role="presentation" width="100%"><tr><td align="center" style="padding:28px 12px"><table role="presentation" width="100%" style="max-width:600px;background:#fff;border:1px solid #dde5ef;border-radius:12px"><tr><td style="padding:28px"><div style="font-size:24px;font-weight:bold;color:#1455ff">GoodChat</div><h1 style="font-size:21px;line-height:1.5">{{.Subject}}</h1><div style="white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.8">{{.Body}}</div>{{if .Link}}<p style="margin:28px 0"><a href="{{.Link}}" style="display:inline-block;padding:13px 22px;background:#1455ff;color:#fff;text-decoration:none;border-radius:6px">{{.Button}}</a></p>{{end}}<hr style="border:0;border-top:1px solid #e3e8f0"><p style="font-size:12px;color:#526176;line-height:1.7">{{.Footer}}</p>{{if .Unsubscribe}}<p><a href="{{.Unsubscribe}}">{{.UnsubscribeLabel}}</a></p>{{end}}</td></tr></table></td></tr></table></body></html>`))
@@ -190,6 +203,9 @@ func ValidateFor(d Definition, subject, body, button string) error {
 		if strings.Contains(d.Body, "{"+name+"}") && !strings.Contains(subject+body, "{"+name+"}") {
 			return fmt.Errorf("请保留邮件中的关键业务变量")
 		}
+	}
+	if d.Kind == aiGapKind && (strings.TrimSpace(button) == "" || !strings.Contains(body, "{question}") || !strings.Contains(body, "{reason}") || !strings.Contains(body, "{tenant}")) {
+		return fmt.Errorf("请保留知识补充详情及按钮")
 	}
 	return nil
 }

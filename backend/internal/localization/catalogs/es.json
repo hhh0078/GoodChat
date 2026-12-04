@@ -4124,5 +4124,15 @@
   "m56f5e729": "Guía en vídeo",
   "mb64fb2a9": "Datos de posventa",
   "m1f55e385": "Número de pedido",
-  "mf58b4ab5": "Descripción del problema"
+  "mf58b4ab5": "Descripción del problema",
+  "m4916ce25": "Información que falta",
+  "m5870dfe7": "El enlace no es válido o ha caducado. Contacta con tu administrador.",
+  "m651a3a31": "GoodChat AI necesita información adicional",
+  "m730778e7": "Enviar respuesta",
+  "m95c8a8ae": "Respuesta enviada",
+  "ma546effa": "Ya se ha enviado una respuesta para esta pregunta.",
+  "ma9de698e": "Hemos recibido tu respuesta. La tarea se cerrará automáticamente cuando se publique.",
+  "mb37e57fc": "Pregunta del visitante",
+  "me9d412e7": "Organización: {tenant}\nPregunta del visitante: {question}\nInformación que falta: {reason}\n\nAporta una respuesta precisa. El enlace es válido durante 72 horas y caduca el {expires_at}. Solo se acepta la primera respuesta.",
+  "mf145ee31": "No se pudo publicar. Vuelve a intentarlo o revisa la base de conocimiento."
 }

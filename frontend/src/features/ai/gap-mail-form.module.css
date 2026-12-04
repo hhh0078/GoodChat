@@ -1,0 +1,57 @@
+/* 文件作用说明：排布免登录知识补充卡片，沿用 GoodChat 的银白和钴蓝界面。 */
+.page {
+  min-height: 100dvh;
+  padding: clamp(24px, 7vw, 80px) 16px;
+  background: var(--bg, #f4f7fb);
+}
+
+.card {
+  width: 100%;
+  max-width: 640px;
+  margin: 0 auto;
+}
+
+.logo {
+  width: 34px;
+  height: 34px;
+}
+
+.card h1 {
+  margin: 12px 0 24px;
+  font-size: clamp(24px, 4vw, 30px);
+}
+
+.details {
+  margin: 0 0 24px;
+  padding: 16px;
+  border-radius: 8px;
+  background: var(--bg, #f4f7fb);
+}
+
+.details dt {
+  font-weight: 600;
+}
+
+.details dd {
+  margin: 4px 0 12px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.details dd:last-child {
+  margin-bottom: 0;
+}
+
+.form {
+  display: grid;
+  gap: 12px;
+}
+
+.form label {
+  font-weight: 600;
+}
+
+.form button[type="submit"] {
+  justify-self: start;
+  min-height: 44px;
+}

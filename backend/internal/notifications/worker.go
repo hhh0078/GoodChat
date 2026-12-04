@@ -148,6 +148,13 @@ func (s *Service) tick(ctx context.Context) error {
 			id = ""
 			return e
 		}
+		if kind == aiGapKind {
+			var tenantName, question, reason string
+			if e := tx.QueryRow(ctx, `SELECT t.name,p.question,p.reason FROM ai_pending_items p JOIN tenants t ON t.id=p.tenant_id WHERE p.tenant_id=$1 AND p.id::text=$2`, tenant, params["reference"]).Scan(&tenantName, &question, &reason); e != nil {
+				return e
+			}
+			params["tenant"], params["question"], params["reason"] = tenantName, question, reason
+		}
 		_, e = tx.Exec(ctx, "UPDATE notification_jobs SET locale=$2,timezone=$3 WHERE id=$1", id, locale, zone)
 		return e
 	})
@@ -156,6 +163,13 @@ func (s *Service) tick(ctx context.Context) error {
 	}
 	if params == nil {
 		params = map[string]string{}
+	}
+	if kind == aiGapKind {
+		token, expires, e := issueAIGapGrant(s.cfg.AuthSecret, tenant, user, params["reference"], decisionAt)
+		if e != nil {
+			return s.finish(ctx, id, attempt, "failed", "configuration", version)
+		}
+		params["token"], params["expires_at"] = token, expires.UTC().Format(time.RFC3339)
 	}
 	if params["occurred_at"] == "" {
 		params["occurred_at"] = occurred.UTC().Format(time.RFC3339)

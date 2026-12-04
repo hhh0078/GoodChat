@@ -33,6 +33,8 @@ func rateLimits(cache *redis.Client, next http.Handler) http.Handler {
 		switch {
 		case r.Method == "POST" && path == "/api/v1/visitor/session":
 			scope, limit = "visit", 30
+		case r.Method == "POST" && (path == "/api/v1/public/ai-gap" || path == "/api/v1/public/ai-gap/preview"):
+			scope, limit = "ai-gap", 120
 		case r.Method == "GET" && strings.HasPrefix(path, "/api/v1/entries/"):
 			scope, limit = "entry", 120
 		case r.Method == "POST" && path == "/api/v1/attachments":
@@ -53,7 +55,7 @@ func rateLimits(cache *redis.Client, next http.Handler) http.Handler {
 			ip = r.RemoteAddr
 		}
 		identity := ip
-		if scope != "visit" && scope != "entry" {
+		if scope != "visit" && scope != "entry" && scope != "ai-gap" {
 			if token := r.Header.Get("Authorization"); token != "" {
 				identity = token
 			} else if cookie, err := r.Cookie("support_session"); err == nil {

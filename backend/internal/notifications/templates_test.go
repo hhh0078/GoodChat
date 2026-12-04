@@ -57,3 +57,20 @@ func TestInvalidTemplates(t *testing.T) {
 		t.Fatal("危险站点未拒绝")
 	}
 }
+
+// TestAIGapGrantExpiresAt72Hours 验证邮件凭证准确过期，并绑定租户、收件人与待办。
+func TestAIGapGrantExpiresAt72Hours(t *testing.T) {
+	secret := strings.Repeat("test-key", 5)
+	start := time.Unix(1800000000, 0)
+	token, expires, err := issueAIGapGrant(secret, "tenant", "recipient", "gap", start)
+	if err != nil || expires.Sub(start) != 72*time.Hour {
+		t.Fatal("邮件链接有效期不是 72 小时")
+	}
+	grant, ok := VerifyAIGapGrant(secret, token, expires.Add(-time.Second))
+	if !ok || grant.Tenant != "tenant" || grant.User != "recipient" || grant.Gap != "gap" {
+		t.Fatal("有效凭证没有绑定目标租户、收件人及事项")
+	}
+	if _, ok := VerifyAIGapGrant(secret, token, expires); ok {
+		t.Fatal("过期链接仍可提交")
+	}
+}

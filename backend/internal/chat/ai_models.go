@@ -72,6 +72,8 @@ func (s *Service) registerAI(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/v1/tenant/ai/traces/{id}", s.auth.RequireTenant(s.aiTraceJobs))
 	mux.HandleFunc("GET /api/v1/tenant/ai/inbox", s.auth.RequireAdmin(s.aiInbox))
 	mux.HandleFunc("POST /api/v1/tenant/ai/inbox/{id}", s.auth.RequireAdmin(s.aiInbox))
+	mux.HandleFunc("POST /api/v1/public/ai-gap/preview", s.aiGapFromMail)
+	mux.HandleFunc("POST /api/v1/public/ai-gap", s.aiGapFromMail)
 	mux.HandleFunc("GET /api/v1/tenant/ai/usage", s.auth.RequireTenant(s.aiUsage))
 	mux.HandleFunc("GET /api/v1/tenant/ai/ledger", s.auth.RequireAdmin(s.aiLedger))
 	mux.HandleFunc("GET /api/v1/tenant/ai/jobs/{id}", s.auth.RequireTenant(s.aiJob))
