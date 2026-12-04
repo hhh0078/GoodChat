@@ -4204,5 +4204,15 @@
   "me20faeec": "Changes to the current bot have not been saved. Continuing will discard them.",
   "me5cfcb43": "Select a bot",
   "mee5e183d": "Select knowledge folders or documents",
-  "mef59ff41": "Search results"
+  "mef59ff41": "Search results",
+  "m4916ce25": "Missing information",
+  "m5870dfe7": "This link is invalid or has expired. Contact your administrator.",
+  "m651a3a31": "GoodChat AI needs more knowledge",
+  "m730778e7": "Submit answer",
+  "m95c8a8ae": "Answer submitted",
+  "ma546effa": "Someone has already answered this question.",
+  "ma9de698e": "Your answer has been received. This task will close automatically after the answer is published.",
+  "mb37e57fc": "Visitor question",
+  "me9d412e7": "Tenant: {tenant}\nVisitor question: {question}\nMissing information: {reason}\n\nPlease provide an accurate answer. The link is valid for 72 hours and expires at {expires_at}. Only the first submission is accepted.",
+  "mf145ee31": "Publishing failed. Retry publishing or check the knowledge base."
 }

@@ -5,10 +5,14 @@ import (
 	"context"
 	"encoding/json"
 	"net/http"
+	"net/url"
 	"strings"
 	"sync"
 	"sync/atomic"
 	"testing"
+	"time"
+
+	"supportdesk/backend/internal/notifications"
 )
 
 // TestAIGapSimilarityAndRedaction 覆盖格式相近问题、不同订单与图片密钥过滤边界。
@@ -83,6 +87,11 @@ func TestAIInboxAgentLifecycle(t *testing.T) {
 	if f.countRows("SELECT count(*) FROM ai_pending_items WHERE occurrences=2 AND status='pending'") != 1 {
 		t.Fatal("工具未合并真实访客重复问题")
 	}
+	if f.countRows("SELECT count(*) FROM notification_jobs WHERE kind='ai_knowledge_gap'") != 2 ||
+		f.countRows("SELECT count(*) FROM notification_jobs WHERE tenant_id=$1 AND kind='ai_knowledge_gap' AND status='queued'", f.tenant) != 2 ||
+		f.countRows("SELECT count(*) FROM notification_jobs WHERE kind='ai_knowledge_gap' AND (params ? 'question' OR params ? 'token')") != 0 {
+		t.Fatal("知识缺口邮件未向本租户成员各排队一次，或保存了不应持久化的邮件内容")
+	}
 	status, data = f.request("GET", "/api/v1/tenant/ai/inbox", f.owner, "", nil)
 	items := mustData(t, status, data)["items"].([]any)
 	item := items[0].(map[string]any)
@@ -116,8 +125,50 @@ func TestAIInboxAgentLifecycle(t *testing.T) {
 	}
 	status, data = f.request("POST", "/api/v1/tenant/ai/inbox/"+id, f.owner, "", map[string]any{"action": "reopen"})
 	mustData(t, status, data)
-	status, data = f.request("POST", "/api/v1/tenant/ai/inbox/"+id, f.owner, "", map[string]any{"action": "supplement", "title": "公开验收代号", "answer": "公开验收代号为星桥。"})
-	knowledge := mustData(t, status, data)["knowledge_id"].(string)
+	tokens := aiGapTestMailTokens(t, f, question)
+	preview := "/api/v1/public/ai-gap/preview"
+	agentToken := tokens["ja"]
+	status, data = f.request("POST", preview, "", "", map[string]any{"token": agentToken})
+	if mustData(t, status, data)["question"] != question {
+		t.Fatal("普通客服的邮件没有显示对应问题")
+	}
+	status, _ = f.request("POST", preview, "", "", map[string]any{"token": agentToken + "x"})
+	if status != 400 {
+		t.Fatal("修改后的邮件凭证未被拒绝")
+	}
+	if _, e := f.admin.Exec(ctx, "UPDATE tenant_memberships SET disabled=true WHERE id=$1", f.agent); e != nil {
+		t.Fatal(e)
+	}
+	status, _ = f.request("POST", preview, "", "", map[string]any{"token": agentToken})
+	if status != 400 {
+		t.Fatal("停用的收件人仍能打开邮件链接")
+	}
+	if _, e := f.admin.Exec(ctx, "UPDATE tenant_memberships SET disabled=false WHERE id=$1", f.agent); e != nil {
+		t.Fatal(e)
+	}
+	submit := "/api/v1/public/ai-gap"
+	status, _ = f.request("POST", submit, "", "", map[string]any{"token": agentToken, "answer": ""})
+	if status != 400 {
+		t.Fatal("空答复未被拒绝")
+	}
+	statuses := make(chan int, 2)
+	for _, token := range tokens {
+		go func(token string) {
+			code, _ := f.request("POST", submit, "", "", map[string]any{"token": token, "answer": "公开验收代号为星桥。"})
+			statuses <- code
+		}(token)
+	}
+	first, second := <-statuses, <-statuses
+	if min(first, second) != 200 || max(first, second) != 409 {
+		t.Fatalf("并发提交应只接受一次，得到 %d 和 %d", first, second)
+	}
+	var knowledge string
+	if e := f.admin.QueryRow(ctx, "SELECT knowledge_id::text FROM ai_pending_items WHERE id=$1", id).Scan(&knowledge); e != nil {
+		t.Fatal(e)
+	}
+	if f.countRows("SELECT count(*) FROM ai_knowledge_bases WHERE draft_body LIKE '%星桥%'") != 1 {
+		t.Fatal("并发提交产生了重复知识")
+	}
 	if f.countRows("SELECT count(*) FROM ai_pending_items WHERE id=$1 AND status='supplementing'", id) != 1 {
 		t.Fatal("描述生成前提前完成了待办")
 	}
@@ -125,6 +176,14 @@ func TestAIInboxAgentLifecycle(t *testing.T) {
 	runAITestJob(t, f)
 	if f.countRows("SELECT count(*) FROM ai_pending_items WHERE id=$1 AND status='pending'", id) != 1 {
 		t.Fatal("发布失败后未恢复待处理")
+	}
+	status, _ = f.request("POST", submit, "", "", map[string]any{"token": agentToken, "answer": "二次答复"})
+	if status != 409 {
+		t.Fatal("发布失败后再次接受了邮件补充")
+	}
+	status, _ = f.request("POST", "/api/v1/tenant/ai/inbox/"+id, f.owner, "", map[string]any{"action": "supplement", "answer": "重复提交"})
+	if status != 409 {
+		t.Fatal("后台可以覆盖已提交的邮件补充")
 	}
 	if f.countRows("SELECT count(*) FROM ai_bots WHERE id=$1 AND $2::uuid=ANY(knowledge_ids)", bot, knowledge) != 0 {
 		t.Fatal("发布失败时提前授权了知识")
@@ -149,4 +208,47 @@ func TestAIInboxAgentLifecycle(t *testing.T) {
 	if f.countRows("SELECT count(*) FROM ai_pending_items WHERE status='deleted' AND occurrences=4") != 1 {
 		t.Fatal("删除后没有保留去重标记")
 	}
+}
+
+// aiGapTestMailTokens 用隔离发件替身捕获真实队列生成的英文和日文 HTML 邮件。
+func aiGapTestMailTokens(t *testing.T, f *fixture, question string) map[string]string {
+	t.Helper()
+	ctx, cancel := context.WithTimeout(context.Background(), 8*time.Second)
+	owner, agent := f.principals[f.owner].UserID, f.principals[f.agent].UserID
+	if _, err := f.admin.Exec(ctx, "UPDATE users SET preferred_locale=CASE WHEN id=$1 THEN 'en' ELSE 'ja' END WHERE id IN($1,$2)", owner, agent); err != nil {
+		cancel()
+		t.Fatal(err)
+	}
+	mailbox := make(chan notifications.Mail, 4)
+	cfg := f.s.cfg
+	cfg.PublicURL = "https://goodchat.example"
+	service := notifications.New(f.pool, nil, cfg, func(_ context.Context, _ string, mail notifications.Mail) (string, string) {
+		if strings.Contains(mail.Body, "#token=") {
+			mailbox <- mail
+		}
+		return "accepted", ""
+	})
+	service.Start(ctx)
+	defer func() { cancel(); service.Wait() }()
+	tokens := map[string]string{}
+	for len(tokens) < 2 {
+		select {
+		case mail := <-mailbox:
+			_, link, _ := strings.Cut(mail.Body, cfg.PublicURL+"/ai-gap?")
+			link, _, _ = strings.Cut(link, "\n")
+			u, err := url.Parse(cfg.PublicURL + "/ai-gap?" + link)
+			if err != nil {
+				t.Fatal("邮件提交链接无法解析")
+			}
+			locale := u.Query().Get("lang")
+			token := strings.TrimPrefix(u.Fragment, "token=")
+			if token == "" || (locale != "en" && locale != "ja") || !strings.Contains(mail.HTML, question) || !strings.Contains(mail.HTML, `<html lang="`+locale+`">`) {
+				t.Fatal("邮件缺少问题、语言或补充链接")
+			}
+			tokens[locale] = token
+		case <-ctx.Done():
+			t.Fatal("未收到两种语言的知识缺口邮件")
+		}
+	}
+	return tokens
 }

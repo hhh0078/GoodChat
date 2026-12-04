@@ -59,18 +59,6 @@ func TestInvalidTemplates(t *testing.T) {
 	}
 }
 
-// TestKnowledgeGapEmailDetails 验证旧自定义模板仍展示真实问题与原因，客户HTML不能执行，链接直达待补充页。
-func TestKnowledgeGapEmailDetails(t *testing.T) {
-	d, _ := Find("knowledge_gap")
-	mail, err := Render("https://goodchat.example", "zh-CN", "Asia/Shanghai", d, map[string]string{"tenant": "测试团队", "reference": "task-1", "question": "作者的微信号？<script>alert(1)</script>", "reason": "没有授权资料"}, "有问题待补充", "旧模板正文", "查看", 2)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if !strings.Contains(mail.Body, "作者的微信号？") || !strings.Contains(mail.Body, "没有授权资料") || !strings.Contains(mail.Body, "tab=pending") || strings.Contains(mail.HTML, "<script>") {
-		t.Fatal("问题详情、转义或站内入口不正确")
-	}
-}
-
 // TestHandoffConversationLink 验证真实会话深链、旧模板兼容和不可信编号降级，不允许邮件指定租户或外部地址。
 func TestHandoffConversationLink(t *testing.T) {
 	d, _ := Find("handoff_waiting")
@@ -99,5 +87,22 @@ func TestHandoffConversationLink(t *testing.T) {
 		if !strings.Contains(mail.Body, "会封号吗") || !strings.Contains(mail.Body, "需要人工处理") {
 			t.Fatal("旧模板的问题详情丢失")
 		}
+	}
+}
+
+// TestAIGapGrantExpiresAt72Hours 验证邮件凭证准确过期，并绑定租户、收件人与待办。
+func TestAIGapGrantExpiresAt72Hours(t *testing.T) {
+	secret := strings.Repeat("test-key", 5)
+	start := time.Unix(1800000000, 0)
+	token, expires, err := issueAIGapGrant(secret, "tenant", "recipient", "gap", start)
+	if err != nil || expires.Sub(start) != 72*time.Hour {
+		t.Fatal("邮件链接有效期不是 72 小时")
+	}
+	grant, ok := VerifyAIGapGrant(secret, token, expires.Add(-time.Second))
+	if !ok || grant.Tenant != "tenant" || grant.User != "recipient" || grant.Gap != "gap" {
+		t.Fatal("有效凭证没有绑定目标租户、收件人及事项")
+	}
+	if _, ok := VerifyAIGapGrant(secret, token, expires); ok {
+		t.Fatal("过期链接仍可提交")
 	}
 }

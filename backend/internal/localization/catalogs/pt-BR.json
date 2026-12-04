@@ -4204,5 +4204,15 @@
   "me20faeec": "As alterações do bot atual não foram salvas. Se você continuar, elas serão descartadas.",
   "me5cfcb43": "Selecionar um bot",
   "mee5e183d": "Selecionar pastas ou documentos de conhecimento",
-  "mef59ff41": "Resultados da busca"
+  "mef59ff41": "Resultados da busca",
+  "m4916ce25": "Informação que falta",
+  "m5870dfe7": "O link é inválido ou expirou. Entre em contato com seu administrador.",
+  "m651a3a31": "O GoodChat AI precisa de mais informações",
+  "m730778e7": "Enviar resposta",
+  "m95c8a8ae": "Resposta enviada",
+  "ma546effa": "Esta pergunta já recebeu uma resposta.",
+  "ma9de698e": "Recebemos sua resposta. A tarefa será concluída automaticamente após a publicação.",
+  "mb37e57fc": "Pergunta do visitante",
+  "me9d412e7": "Organização: {tenant}\nPergunta do visitante: {question}\nInformação que falta: {reason}\n\nForneça uma resposta precisa. O link é válido por 72 horas e expira em {expires_at}. Apenas o primeiro envio será aceito.",
+  "mf145ee31": "A publicação falhou. Tente publicar novamente ou consulte a base de conhecimento."
 }

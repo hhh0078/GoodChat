@@ -262,7 +262,7 @@ export function AIInbox() {
                 </p>
               )}
               {item.knowledge_error && item.status === "pending" && (
-                <p role="alert">{tr("知识发布失败，请重试补充或到知识库检查。")}</p>
+                <p role="alert">{tr("知识发布失败，请重试发布或到知识库检查。")}</p>
               )}
             </div>
             <div className="ai-operation-actions">
@@ -280,9 +280,11 @@ export function AIInbox() {
               )}
               {item.status === "pending" && (
                 <>
-                  <Button size="small" type="primary" onClick={() => setSelected(item)}>
-                    {tr("补充")}
-                  </Button>
+                  {!item.knowledge_id && (
+                    <Button size="small" type="primary" onClick={() => setSelected(item)}>
+                      {tr("补充")}
+                    </Button>
+                  )}
                   <Button
                     size="small"
                     loading={busy === item.id}

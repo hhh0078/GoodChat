@@ -4204,5 +4204,15 @@
   "me20faeec": "Los cambios del bot actual no se han guardado. Si continúas, se descartarán.",
   "me5cfcb43": "Seleccionar un bot",
   "mee5e183d": "Seleccionar carpetas o documentos de conocimiento",
-  "mef59ff41": "Resultados de búsqueda"
+  "mef59ff41": "Resultados de búsqueda",
+  "m4916ce25": "Información que falta",
+  "m5870dfe7": "El enlace no es válido o ha caducado. Contacta con tu administrador.",
+  "m651a3a31": "GoodChat AI necesita información adicional",
+  "m730778e7": "Enviar respuesta",
+  "m95c8a8ae": "Respuesta enviada",
+  "ma546effa": "Ya se ha enviado una respuesta para esta pregunta.",
+  "ma9de698e": "Hemos recibido tu respuesta. La tarea se cerrará automáticamente cuando se publique.",
+  "mb37e57fc": "Pregunta del visitante",
+  "me9d412e7": "Organización: '{'tenant'}'\nPregunta del visitante: '{'question'}'\nInformación que falta: '{'reason'}'\n\nAporta una respuesta precisa. El enlace es válido durante 72 horas y caduca el '{'expires_at'}'. Solo se acepta la primera respuesta.",
+  "mf145ee31": "No se pudo publicar. Vuelve a intentarlo o revisa la base de conocimiento."
 }

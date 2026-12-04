@@ -7,6 +7,7 @@ import (
 	"unicode"
 
 	"github.com/jackc/pgx/v5"
+	"supportdesk/backend/internal/notifications"
 	"supportdesk/backend/internal/platform"
 )
 
@@ -137,6 +138,11 @@ func (s *Service) aiReportGap(ctx context.Context, j *aiJobData, in aiGapInput, 
 		}
 		if _, e = tx.Exec(ctx, "INSERT INTO ai_pending_occurrences(tenant_id,job_id,item_id) VALUES($1,$2,$3)", j.Tenant, j.ID, id); e != nil {
 			return e
+		}
+		if j.Snapshot.Bot.Mode == "auto" {
+			if e = notifications.EnqueueAIGap(ctx, tx, j.Tenant, id); e != nil {
+				return e
+			}
 		}
 		result = map[string]any{"recorded": true, "id": id, "duplicate": duplicate}
 		return aiTraceTx(ctx, tx, j, "tool_result", "report_knowledge_gap", result)

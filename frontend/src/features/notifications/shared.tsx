@@ -36,6 +36,7 @@ export const kinds: Record<string, string> = {
   knowledge_gap: "AI待补充知识",
   handoff_waiting: "转人工待处理",
   ai_errors: "AI持续异常",
+  ai_knowledge_gap: "补充知识",
   digest: "每周服务摘要",
   onboarding: "接入配置提醒",
   product_update: "产品更新",

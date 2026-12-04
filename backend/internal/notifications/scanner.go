@@ -64,9 +64,6 @@ func (s *Service) scanTenant(ctx context.Context, tenant string) error {
 		if e := s.scanService(ctx, tx, tenant, name, installed); e != nil {
 			return e
 		}
-		if e := s.scanKnowledgeGaps(ctx, tx, tenant, name, installed); e != nil {
-			return e
-		}
 		return s.scanDigest(ctx, tx, tenant, name, installed)
 	})
 }

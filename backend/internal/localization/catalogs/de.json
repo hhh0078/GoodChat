@@ -4204,5 +4204,15 @@
   "me20faeec": "Die Änderungen am aktuellen Bot wurden noch nicht gespeichert. Wenn Sie fortfahren, werden sie verworfen.",
   "me5cfcb43": "Bot auswählen",
   "mee5e183d": "Wissensordner oder Dokumente auswählen",
-  "mef59ff41": "Suchergebnisse"
+  "mef59ff41": "Suchergebnisse",
+  "m4916ce25": "Fehlende Information",
+  "m5870dfe7": "Der Link ist ungültig oder abgelaufen. Wenden Sie sich an Ihre Administration.",
+  "m651a3a31": "GoodChat AI benötigt ergänzendes Wissen",
+  "m730778e7": "Antwort einreichen",
+  "m95c8a8ae": "Antwort eingereicht",
+  "ma546effa": "Für diese Frage wurde bereits eine Antwort eingereicht.",
+  "ma9de698e": "Ihre Antwort ist eingegangen. Die Aufgabe wird nach der Veröffentlichung automatisch abgeschlossen.",
+  "mb37e57fc": "Besucherfrage",
+  "me9d412e7": "Mandant: {tenant}\nBesucherfrage: {question}\nFehlende Information: {reason}\n\nBitte geben Sie eine genaue Antwort ein. Der Link ist 72 Stunden gültig und läuft am {expires_at} ab. Nur die erste Einsendung wird angenommen.",
+  "mf145ee31": "Die Veröffentlichung ist fehlgeschlagen. Versuchen Sie es erneut oder prüfen Sie die Wissensdatenbank."
 }
