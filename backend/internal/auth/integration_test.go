@@ -130,6 +130,17 @@ func identityIntegration(t *testing.T) *identityFixture {
 	if _, err = admin.Exec(ctx, string(file)); err != nil {
 		t.Fatal(err)
 	}
+	for _, name := range []string{"002_chat.sql", "040_ai_customer_service.sql", "042_notification_financial_outbox.sql"} {
+		body, err := os.ReadFile(filepath.Join("..", "database", "migrations", name))
+		if err != nil {
+			t.Fatal(err)
+		}
+		migration := strings.ReplaceAll(string(body), "public.", schema+".")
+		migration = strings.ReplaceAll(migration, "pg_catalog,public", "pg_catalog,"+schema)
+		if _, err := admin.Exec(ctx, migration); err != nil {
+			t.Fatalf("隔离迁移 %s 失败：%v", name, err)
+		}
+	}
 	poolConfig, err := pgxpool.ParseConfig(cfg.DatabaseURL)
 	if err != nil {
 		t.Fatal("运行数据库配置解析失败")
@@ -385,6 +396,21 @@ func TestRegistrationAtomicity(t *testing.T) {
 	var users, tenants, defaults int
 	if err := f.pool.QueryRow(ctx, "SELECT (SELECT count(*) FROM users),(SELECT count(*) FROM tenants),(SELECT count(*) FROM identity_audit_logs WHERE action='defaults_initialized')").Scan(&users, &tenants, &defaults); err != nil || users != 1 || tenants != 1 || defaults != 1 {
 		t.Fatal("注册产生孤立或重复资源")
+	}
+	if err := platform.TenantTx(ctx, f.pool, view.ActiveTenantID, func(tx pgx.Tx) error {
+		var balance, amount int64
+		var reason string
+		var events int
+		if err := tx.QueryRow(ctx, `SELECT w.balance_micro,e.delta_micro,e.reason,(SELECT count(*) FROM notification_sources)
+			FROM ai_wallets w JOIN ai_wallet_entries e USING(tenant_id) WHERE e.client_key='registration-gift'`).Scan(&balance, &amount, &reason, &events); err != nil {
+			return err
+		}
+		if balance != 3_000_000 || amount != balance || reason != "注册赠送" || events != 1 {
+			return errors.New("并发注册未恰好入账一次或未生成邮件事件")
+		}
+		return nil
+	}); err != nil {
+		t.Fatal(err)
 	}
 	ownerCookie := cookie(t, winner)
 	requireStatus(t, f.call("GET", "/api/v1/auth/me", nil, ownerCookie, ""), 200)

@@ -43,7 +43,7 @@ var Definitions = []Definition{
 	{"balance_low", "GoodChat AI余额提醒", "「{tenant}」AI余额较低，当前余额：{balance}。AI调用按实际Token计费，请及时补充余额。", "查看AI账单", "/console/ai", false},
 	{"balance_critical", "GoodChat AI余额即将不足", "「{tenant}」AI余额即将不足，当前余额：{balance}。请及时补充余额，避免影响自动回复。", "查看AI账单", "/console/ai", true},
 	{"ai_blocked", "GoodChat AI回复受阻", "「{tenant}」有AI任务因余额或每日预算不足而无法执行。请检查余额、机器人预算并安排人工接待。", "检查机器人", "/console/ai", true},
-	{"topup", "GoodChat AI充值已入账", "「{tenant}」已入账：{amount}。交易参考：{reference}。请登录核对账单。", "查看AI账单", "/console/ai", false},
+	{"topup", "GoodChat AI余额已增加", "「{tenant}」AI余额增加：{amount}。流水编号：{reference}。\n入账原因：{reason}", "查看AI账单", "/console/ai", false},
 	{"subscription_active", "GoodChat 套餐已开通", "「{tenant}」套餐已开通，有效期至：{expires_at}。具体权益以控制台为准。", "查看套餐", "/console/billing", false},
 	{"subscription_expiring", "GoodChat 套餐到期提醒", "「{tenant}」付费套餐将于 {expires_at} 到期。续费后将停止本次到期提醒。", "查看套餐", "/console/billing", false},
 	{"subscription_expired", "GoodChat 套餐已到期", "「{tenant}」付费套餐已于 {expires_at} 到期。请查看当前有效权益；历史资料不会因此删除。", "查看套餐", "/console/billing", false},
@@ -89,6 +89,14 @@ func Validate(subject, body, button string) error {
 func Render(origin, locale, zone string, d Definition, params map[string]string, subject, body, button string, version int) (Mail, error) {
 	if err := ValidateFor(d, subject, body, button); err != nil {
 		return Mail{}, err
+	}
+	if d.Kind == "topup" {
+		if !strings.Contains(body, "{reference}") {
+			body += "\n\n" + localization.Format(locale, "流水编号：{reference}")
+		}
+		if !strings.Contains(body, "{reason}") {
+			body += "\n\n" + localization.Format(locale, "入账原因：{reason}")
+		}
 	}
 	if params["occurred_at"] != "" {
 		body += "\n\n" + localization.Format(locale, "操作时间：{occurred_at}")

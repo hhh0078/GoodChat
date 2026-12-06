@@ -106,19 +106,19 @@ func enqueueAdmins(ctx context.Context, tx pgx.Tx, tenant, name, kind, key strin
 
 // scanWallet 只处理安装后的真实流水；零余额新租户不会凭空收到充值催促。
 func (s *Service) scanWallet(ctx context.Context, tx pgx.Tx, tenant, name string) error {
-	rows, e := tx.Query(ctx, `SELECT e.id::text,e.kind,e.delta_micro,e.created_at FROM notification_sources n JOIN ai_wallet_entries e ON e.id=n.source_id WHERE n.processed_at IS NULL ORDER BY n.created_at,n.source_id LIMIT 200`)
+	rows, e := tx.Query(ctx, `SELECT e.id::text,e.kind,e.delta_micro,e.created_at,e.reason FROM notification_sources n JOIN ai_wallet_entries e ON e.id=n.source_id WHERE n.processed_at IS NULL ORDER BY n.created_at,n.source_id LIMIT 200`)
 	if e != nil {
 		return e
 	}
 	type entry struct {
-		id, kind string
-		amount   int64
-		at       time.Time
+		id, kind, reason string
+		amount           int64
+		at               time.Time
 	}
 	items := []entry{}
 	for rows.Next() {
 		var i entry
-		if e := rows.Scan(&i.id, &i.kind, &i.amount, &i.at); e != nil {
+		if e := rows.Scan(&i.id, &i.kind, &i.amount, &i.at, &i.reason); e != nil {
 			rows.Close()
 			return e
 		}
@@ -130,8 +130,8 @@ func (s *Service) scanWallet(ctx context.Context, tx pgx.Tx, tenant, name string
 	}
 	charged := false
 	for _, i := range items {
-		if i.kind == "topup" {
-			if e := enqueueAdmins(ctx, tx, tenant, name, "topup", "topup:"+i.id, map[string]string{"amount": fmt.Sprintf("CNY %.6f", float64(i.amount)/1000000), "reference": i.id, "occurred_at": i.at.UTC().Format(time.RFC3339)}); e != nil {
+		if i.amount > 0 {
+			if e := enqueueAdmins(ctx, tx, tenant, name, "topup", "topup:"+i.id, map[string]string{"amount": fmt.Sprintf("CNY %.6f", float64(i.amount)/1000000), "reference": i.id, "occurred_at": i.at.UTC().Format(time.RFC3339), "reason": i.reason}); e != nil {
 				return e
 			}
 		}

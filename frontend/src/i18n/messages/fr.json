@@ -4134,5 +4134,12 @@
   "ma9de698e": "Votre réponse a été reçue. La tâche sera clôturée automatiquement après sa publication.",
   "mb37e57fc": "Question du visiteur",
   "me9d412e7": "Organisation : '{'tenant'}'\nQuestion du visiteur : '{'question'}'\nInformation manquante : '{'reason'}'\n\nVeuillez fournir une réponse exacte. Le lien est valable 72 heures et expire le '{'expires_at'}'. Seul le premier envoi sera accepté.",
-  "mf145ee31": "La publication a échoué. Réessayez ou vérifiez la base de connaissances."
+  "mf145ee31": "La publication a échoué. Réessayez ou vérifiez la base de connaissances.",
+  "m753635ba": "Le solde IA de GoodChat a augmenté",
+  "m5d2e8647": "Le solde IA de '{'tenant'}' a augmenté de '{'amount'}'. Référence de la transaction : '{'reference'}'.\nMotif du crédit : '{'reason'}'",
+  "m3dbfa527": "Référence de la transaction : '{'reference'}'",
+  "m6392806f": "Motif du crédit : '{'reason'}'",
+  "m928fabca": "Crédit du solde IA",
+  "m6d4f6400": "Crédit à l’inscription",
+  "mee087f43": "Augmentation du solde IA"
 }

@@ -122,6 +122,14 @@ func (s *Service) renderVersion(ctx context.Context, kind, locale, zone string, 
 	for k, v := range params {
 		values[k] = v
 	}
+	if kind == "topup" {
+		switch strings.TrimSpace(values["reason"]) {
+		case "":
+			values["reason"] = localization.Format(locale, "AI余额入账")
+		case "注册赠送":
+			values["reason"] = localization.Format(locale, "注册赠送")
+		}
+	}
 	if kind == "product_update" && params["_announcement"] != "" {
 		var translations map[string]string
 		if e := s.pool.QueryRow(ctx, "SELECT value->'translations' FROM notification_state WHERE key=$1", params["_announcement"]).Scan(&translations); e != nil {

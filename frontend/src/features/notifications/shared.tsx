@@ -29,7 +29,7 @@ export const kinds: Record<string, string> = {
   balance_low: "低余额提醒",
   balance_critical: "严重低余额",
   ai_blocked: "AI回复受阻",
-  topup: "充值入账",
+  topup: "AI余额增加",
   subscription_active: "套餐开通",
   subscription_expiring: "套餐即将到期",
   subscription_expired: "套餐已到期",

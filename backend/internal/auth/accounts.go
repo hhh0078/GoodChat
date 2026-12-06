@@ -15,6 +15,8 @@ import (
 	"time"
 )
 
+const registrationAICreditMicro int64 = 3_000_000
+
 // passwordHash 限制同时运行的昂贵密码派生数量，避免认证接口耗尽进程内存。
 func (s *Service) passwordHash(ctx context.Context, password string) (string, error) {
 	select {
@@ -112,6 +114,18 @@ func (s *Service) registerAccount(w http.ResponseWriter, r *http.Request) error 
 			return err
 		}
 		if err := s.seats(r.Context(), tx, tenantID, memberID, "", 1); err != nil {
+			return err
+		}
+		if _, err := tx.Exec(r.Context(), `
+			WITH gift AS (
+				INSERT INTO ai_wallet_entries(tenant_id,delta_micro,kind,reason,client_key)
+				VALUES($1,$2,'topup','注册赠送','registration-gift')
+				ON CONFLICT(tenant_id,client_key) DO NOTHING
+				RETURNING tenant_id,delta_micro
+			)
+			INSERT INTO ai_wallets(tenant_id,balance_micro) SELECT tenant_id,delta_micro FROM gift
+			ON CONFLICT(tenant_id) DO UPDATE
+			SET balance_micro=ai_wallets.balance_micro+excluded.balance_micro,updated_at=now()`, tenantID, registrationAICreditMicro); err != nil {
 			return err
 		}
 		if err := audit(r.Context(), tx, tenantID, userID, "tenant_registered", memberID); err != nil {
