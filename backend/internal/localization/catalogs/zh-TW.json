@@ -4215,5 +4215,12 @@
   "mb37e57fc": "訪客問題",
   "me9d412e7": "租戶：{tenant}\n訪客問題：{question}\n缺漏說明：{reason}\n\n請提供正確答覆。連結有效期為 72 小時（{expires_at} 到期），同一事項僅接受首次提交。",
   "mf145ee31": "知識發布失敗，請重試發布或到知識庫檢查。",
-  "m509f7cd3": "在網頁填寫"
+  "m509f7cd3": "在網頁填寫",
+  "m753635ba": "GoodChat AI 餘額已增加",
+  "m5d2e8647": "「{tenant}」AI 餘額增加：{amount}。交易編號：{reference}。\n入帳原因：{reason}",
+  "m3dbfa527": "交易編號：{reference}",
+  "m6392806f": "入帳原因：{reason}",
+  "m928fabca": "AI 餘額入帳",
+  "m6d4f6400": "註冊贈送",
+  "mee087f43": "AI 餘額增加"
 }

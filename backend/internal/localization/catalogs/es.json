@@ -4215,5 +4215,12 @@
   "mb37e57fc": "Pregunta del visitante",
   "me9d412e7": "Organización: {tenant}\nPregunta del visitante: {question}\nInformación que falta: {reason}\n\nAporta una respuesta precisa. El enlace es válido durante 72 horas y caduca el {expires_at}. Solo se acepta la primera respuesta.",
   "mf145ee31": "No se pudo publicar. Vuelve a intentarlo o revisa la base de conocimiento.",
-  "m509f7cd3": "Responder en la web"
+  "m509f7cd3": "Responder en la web",
+  "m753635ba": "Aumento del saldo de IA de GoodChat",
+  "m5d2e8647": "El saldo de IA de {tenant} aumentó en {amount}. Referencia de la operación: {reference}.\nMotivo del abono: {reason}",
+  "m3dbfa527": "Referencia de la operación: {reference}",
+  "m6392806f": "Motivo del abono: {reason}",
+  "m928fabca": "Abono al saldo de IA",
+  "m6d4f6400": "Crédito de registro",
+  "mee087f43": "Aumento del saldo de IA"
 }

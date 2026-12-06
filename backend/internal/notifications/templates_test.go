@@ -46,6 +46,17 @@ func TestNineLanguageTemplates(t *testing.T) {
 	}
 }
 
+// TestWalletCreditTemplate 验证旧自定义模板仍显示入账原因和流水编号，且转义管理员填写的原因。
+func TestWalletCreditTemplate(t *testing.T) {
+	d, _ := Find("topup")
+	mail, err := Render("https://goodchat.example", "en", "UTC", d,
+		map[string]string{"amount": "CNY 3.00", "reference": "ledger-123", "reason": "<manual credit>"},
+		"Wallet update", "Your balance increased by {amount}.", "View wallet", 3)
+	if err != nil || !strings.Contains(mail.Body, "Transaction reference: ledger-123") || !strings.Contains(mail.Body, "Reason for credit: <manual credit>") || strings.Contains(mail.HTML, "<manual credit>") {
+		t.Fatal("余额增加邮件丢失业务字段或未转义", err)
+	}
+}
+
 // TestInvalidTemplates 验证邮件头注入、未知变量及危险站点地址被拒绝。
 func TestInvalidTemplates(t *testing.T) {
 	for _, v := range [][3]string{{"x\r\nBcc: x", "body", ""}, {"title", "{token}", ""}, {"title", "{bad", ""}, {"", "body", ""}} {

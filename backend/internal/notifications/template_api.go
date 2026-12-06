@@ -133,7 +133,12 @@ func (s *Service) preview(w http.ResponseWriter, r *http.Request) error {
 	if in.Kind == aiGapKind {
 		lifetime = aiGapLifetime
 	}
-	mail, e := Render(platform.PublicURL(r.Context(), s.cfg.PublicURL), in.Locale, zone, d, map[string]string{"code": "123456", "token": "preview-only", "tenant": "GoodChat Demo", "name": "Demo", "balance": "CNY 5.00", "amount": "CNY 10.00", "reference": "DEMO", "sessions": "12", "tokens": "3456", "question": "Demo question", "reason": "Demo knowledge gap", "expires_at": LocalTime(time.Now().Add(lifetime), zone)}, in.Subject, in.Body, in.Button, 0)
+	params := map[string]string{"code": "123456", "token": "preview-only", "tenant": "GoodChat Demo", "name": "Demo", "balance": "CNY 5.00", "amount": "CNY 10.00", "reference": "DEMO", "sessions": "12", "tokens": "3456", "question": "Demo question", "reason": "Demo knowledge gap", "expires_at": LocalTime(time.Now().Add(lifetime), zone)}
+	if in.Kind == "topup" {
+		params["amount"] = "CNY 3.00"
+		params["reason"] = localization.Format(in.Locale, "注册赠送")
+	}
+	mail, e := Render(platform.PublicURL(r.Context(), s.cfg.PublicURL), in.Locale, zone, d, params, in.Subject, in.Body, in.Button, 0)
 	if e != nil {
 		return platform.Fail(400, "invalid_notice_template", e.Error())
 	}

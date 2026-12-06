@@ -4215,5 +4215,12 @@
   "mb37e57fc": "Visitor question",
   "me9d412e7": "Tenant: {tenant}\nVisitor question: {question}\nMissing information: {reason}\n\nPlease provide an accurate answer. The link is valid for 72 hours and expires at {expires_at}. Only the first submission is accepted.",
   "mf145ee31": "Publishing failed. Retry publishing or check the knowledge base.",
-  "m509f7cd3": "Fill in on the website"
+  "m509f7cd3": "Fill in on the website",
+  "m753635ba": "GoodChat AI balance increased",
+  "m5d2e8647": "The AI balance for {tenant} increased by {amount}. Transaction reference: {reference}.\nReason for credit: {reason}",
+  "m3dbfa527": "Transaction reference: {reference}",
+  "m6392806f": "Reason for credit: {reason}",
+  "m928fabca": "AI balance credit",
+  "m6d4f6400": "Sign-up credit",
+  "mee087f43": "AI balance increase"
 }

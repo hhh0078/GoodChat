@@ -25,7 +25,9 @@ func TestWalletScanAndRecovery(t *testing.T) {
 	if _, e := f.admin.Exec(ctx, "INSERT INTO ai_wallets(tenant_id,balance_micro) VALUES($1,10000000)", f.tenant); e != nil {
 		t.Fatal(e)
 	}
-	f.admin.Exec(ctx, "INSERT INTO ai_wallet_entries(tenant_id,delta_micro,kind,reason,client_key) VALUES($1,10000000,'topup','test','initial')", f.tenant)
+	if _, e := f.admin.Exec(ctx, "INSERT INTO ai_wallet_entries(tenant_id,delta_micro,kind,reason,client_key) VALUES($1,10000000,'topup','人工充值','initial')", f.tenant); e != nil {
+		t.Fatal(e)
+	}
 	if e := f.s.scanTenant(ctx, f.tenant); e != nil {
 		t.Fatal(e)
 	}
@@ -43,6 +45,10 @@ func TestWalletScanAndRecovery(t *testing.T) {
 		}
 	}
 	var count int
+	var reason, amount, recipient string
+	if e := f.admin.QueryRow(ctx, "SELECT count(*),min(params->>'reason'),min(params->>'amount'),min(user_id::text) FROM notification_jobs WHERE kind='topup'").Scan(&count, &reason, &amount, &recipient); e != nil || count != 1 || reason != "人工充值" || amount != "CNY 10.000000" || recipient != f.user {
+		t.Fatal("余额增加通知的原因、金额、收件人或去重错误", e, count, reason, amount)
+	}
 	if e := f.admin.QueryRow(ctx, "SELECT count(*) FROM notification_jobs WHERE kind='balance_low'").Scan(&count); e != nil || count != 1 {
 		t.Fatal("余额预警未去重", e, count)
 	}

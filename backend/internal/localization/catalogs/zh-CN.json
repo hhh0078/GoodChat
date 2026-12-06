@@ -4215,5 +4215,12 @@
   "mb37e57fc": "访客问题",
   "me9d412e7": "租户：{tenant}\n访客问题：{question}\n缺失说明：{reason}\n\n请提供准确答复。链接有效期为 72 小时（{expires_at} 到期），同一事项仅接受首次提交。",
   "mf145ee31": "知识发布失败，请重试发布或到知识库检查。",
-  "m509f7cd3": "在网页填写"
+  "m509f7cd3": "在网页填写",
+  "m753635ba": "GoodChat AI余额已增加",
+  "m5d2e8647": "「{tenant}」AI余额增加：{amount}。流水编号：{reference}。\n入账原因：{reason}",
+  "m3dbfa527": "流水编号：{reference}",
+  "m6392806f": "入账原因：{reason}",
+  "m928fabca": "AI余额入账",
+  "m6d4f6400": "注册赠送",
+  "mee087f43": "AI余额增加"
 }

@@ -4215,5 +4215,12 @@
   "mb37e57fc": "Besucherfrage",
   "me9d412e7": "Mandant: {tenant}\nBesucherfrage: {question}\nFehlende Information: {reason}\n\nBitte geben Sie eine genaue Antwort ein. Der Link ist 72 Stunden gültig und läuft am {expires_at} ab. Nur die erste Einsendung wird angenommen.",
   "mf145ee31": "Die Veröffentlichung ist fehlgeschlagen. Versuchen Sie es erneut oder prüfen Sie die Wissensdatenbank.",
-  "m509f7cd3": "Auf der Website antworten"
+  "m509f7cd3": "Auf der Website antworten",
+  "m753635ba": "Das GoodChat-KI-Guthaben wurde erhöht",
+  "m5d2e8647": "Das KI-Guthaben von {tenant} wurde um {amount} erhöht. Transaktionsnummer: {reference}.\nGrund der Gutschrift: {reason}",
+  "m3dbfa527": "Transaktionsnummer: {reference}",
+  "m6392806f": "Grund der Gutschrift: {reason}",
+  "m928fabca": "Gutschrift des KI-Guthabens",
+  "m6d4f6400": "Startguthaben zur Registrierung",
+  "mee087f43": "Erhöhung des KI-Guthabens"
 }
