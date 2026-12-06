@@ -12,14 +12,62 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"encoding/pem"
+	"encoding/xml"
 	"fmt"
 	"github.com/jackc/pgx/v5"
 	"io"
 	"net/http"
 	"net/url"
+	"path"
 	"strings"
 	"time"
 )
+
+type searchSubmission struct {
+	SitePages bool `json:"site_pages,omitempty"`
+}
+
+// sitePageURLs 读取公开站点地图中的同源、多语言栏目规范地址，跳过文章详情。
+func (s *Service) sitePageURLs(ctx context.Context) ([]string, error) {
+	origin, e := url.Parse(s.cfg.PublicURL)
+	if e != nil || origin.Host == "" || (origin.Scheme != "https" && origin.Scheme != "http") {
+		return nil, taskFail("search_sitemap_failed", "官网站点地图读取失败")
+	}
+	request, e := http.NewRequestWithContext(ctx, http.MethodGet, origin.JoinPath("sitemap.xml").String(), nil)
+	if e != nil {
+		return nil, taskFail("search_sitemap_failed", "官网站点地图读取失败")
+	}
+	response, e := s.client.Do(request)
+	if e != nil {
+		return nil, taskFail("search_sitemap_failed", "官网站点地图读取失败")
+	}
+	defer response.Body.Close()
+	var sitemap struct {
+		XMLName xml.Name `xml:"urlset"`
+		URLs    []string `xml:"url>loc"`
+	}
+	if response.StatusCode != http.StatusOK || xml.NewDecoder(io.LimitReader(response.Body, 50<<20)).Decode(&sitemap) != nil {
+		return nil, taskFail("search_sitemap_failed", "官网站点地图读取失败")
+	}
+	urls := []string{}
+	seen := map[string]bool{}
+	for _, location := range sitemap.URLs {
+		address, e := url.Parse(strings.TrimSpace(location))
+		if e != nil || address.Scheme != origin.Scheme || address.Host != origin.Host || address.User != nil || address.RawQuery != "" || address.ForceQuery || address.Fragment != "" || address.RawPath != "" || path.Clean(address.Path) != address.Path {
+			continue
+		}
+		locale, pagePath, _ := strings.Cut(strings.TrimPrefix(address.Path, "/"), "/")
+		if _, e = languages([]string{locale}); e != nil || strings.HasPrefix(pagePath, "articles/") || seen[address.String()] {
+			continue
+		}
+		seen[address.String()] = true
+		urls = append(urls, address.String())
+	}
+	if len(urls) == 0 {
+		return nil, taskFail("search_sitemap_empty", "官网站点地图中没有可提交的栏目")
+	}
+	return urls, nil
+}
 
 // articleURL 构造已隔离语言的公开文章规范地址。
 func (s *Service) articleURL(a Article) string {
@@ -137,8 +185,17 @@ func (s *Service) submitSearch(ctx context.Context, j job) (map[string]any, erro
 	if !on {
 		return nil, taskFail("article_schedule_disabled", "搜索平台已停用")
 	}
+	var submission searchSubmission
+	if len(j.Payload) > 0 && json.Unmarshal(j.Payload, &submission) != nil {
+		return nil, taskFail("article_task_invalid", "任务参数无效")
+	}
 	urls := []string{}
-	if j.Provider != "google" {
+	if submission.SitePages {
+		urls, e = s.sitePageURLs(ctx)
+		if e != nil {
+			return nil, e
+		}
+	} else if j.Provider != "google" {
 		items, e := s.queryArticles(ctx, "SELECT "+listProjection+" FROM site_articles a WHERE status='published' AND ($1='' OR id=NULLIF($1,'')::uuid)", j.ArticleID)
 		if e != nil {
 			return nil, e
@@ -203,6 +260,9 @@ func (s *Service) submitSearch(ctx context.Context, j job) (map[string]any, erro
 					Error   int `json:"error"`
 				}
 				if status != 200 || json.Unmarshal(raw, &result) != nil || result.Error != 0 || result.Success != len(chunk) {
+					if submission.SitePages && status == http.StatusOK && result.Success > 0 && result.Success < len(chunk) {
+						return map[string]any{"provider": j.Provider, "submitted": submitted + result.Success, "total": len(urls), "http_status": status}, taskFail("baidu_submit_partial", "百度未接收全部链接，请检查站点和推送配额")
+					}
 					return nil, taskFail("baidu_submit_failed", "百度未接收全部链接，请检查站点和推送配额")
 				}
 			} else {

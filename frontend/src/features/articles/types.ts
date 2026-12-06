@@ -45,6 +45,7 @@ export type ArticleJob = {
   status: string;
   attempts: number;
   error_message: string;
+  dedupe_key: string;
   created_at: string;
-  result: { title?: string; submitted?: number };
+  result: { title?: string; submitted?: number; total?: number };
 };

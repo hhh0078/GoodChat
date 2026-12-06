@@ -98,7 +98,7 @@ func (s *Service) runOne(ctx context.Context) (bool, error) {
 		code, message := safeJobError(workErr)
 		status := "queued"
 		var completed any
-		if j.Attempts >= 3 || code == "article_ai_output_limit" || code == "article_context_too_large" {
+		if j.Attempts >= 3 || code == "article_ai_output_limit" || code == "article_context_too_large" || code == "baidu_submit_partial" {
 			status = "failed"
 			completed = s.now()
 		}
@@ -106,7 +106,11 @@ func (s *Service) runOne(ctx context.Context) (bool, error) {
 			status = "cancelled"
 			completed = s.now()
 		}
-		_, err = s.pool.Exec(ctx, `UPDATE site_article_jobs SET status=$3,error_code=$4,error_message=$5,completed_at=$6,run_after=now()+($7::int * interval '30 seconds'),lease_until=NULL,lease_token=NULL WHERE id=$1 AND lease_token=$2::uuid AND lease_until>now()`, j.ID, j.Token, status, code, message, completed, j.Attempts)
+		var raw any
+		if result != nil {
+			raw, _ = json.Marshal(result)
+		}
+		_, err = s.pool.Exec(ctx, `UPDATE site_article_jobs SET status=$3,error_code=$4,error_message=$5,completed_at=$6,run_after=now()+($7::int * interval '30 seconds'),result=coalesce($8::jsonb,result),lease_until=NULL,lease_token=NULL WHERE id=$1 AND lease_token=$2::uuid AND lease_until>now()`, j.ID, j.Token, status, code, message, completed, j.Attempts, raw)
 		return true, err
 	}
 	raw, _ := json.Marshal(result)
@@ -203,19 +207,34 @@ func (s *Service) listJobs(w http.ResponseWriter, r *http.Request) {
 
 // syncNow 重新提交全部已发布文章及站点地图，未配置的平台不会建立虚假成功记录。
 func (s *Service) syncNow(w http.ResponseWriter, r *http.Request) {
+	s.queueSearchSync(w, r, false)
+}
+
+// syncSitePages 仅提交网站地图内的基础栏目，不触发文章详情重新推送。
+func (s *Service) syncSitePages(w http.ResponseWriter, r *http.Request) {
+	s.queueSearchSync(w, r, true)
+}
+
+// queueSearchSync 为启用的搜索平台创建任务，站点栏目走支持直接提交网址的渠道。
+func (s *Service) queueSearchSync(w http.ResponseWriter, r *http.Request, sitePages bool) {
 	value, err := readSettings(s.pool.QueryRow(r.Context(), "SELECT to_jsonb(c) FROM site_article_settings c WHERE id"))
 	if err != nil {
 		respond(w, r, nil, err)
 		return
 	}
-	if !value.Baidu && !value.IndexNow && !value.Google {
+	google := value.Google && !sitePages
+	if !value.Baidu && !value.IndexNow && !google {
 		respond(w, r, nil, platform.Fail(400, "missing_search_credentials", "请先启用并配置搜索引擎"))
 		return
 	}
+	scope := "manual-sync"
+	if sitePages {
+		scope = "manual-site"
+	}
 	err = pgx.BeginFunc(r.Context(), s.pool, func(tx pgx.Tx) error {
-		for provider, enabled := range map[string]bool{"baidu": value.Baidu, "indexnow": value.IndexNow, "google": value.Google} {
+		for provider, enabled := range map[string]bool{"baidu": value.Baidu, "indexnow": value.IndexNow, "google": google} {
 			if enabled {
-				if err := enqueue(r.Context(), tx, "submit", "", provider, fmt.Sprintf("manual-sync:%s:%s", provider, rand.Text()), platform.Current(r).UserID, map[string]any{"all": true}); err != nil {
+				if err := enqueue(r.Context(), tx, "submit", "", provider, fmt.Sprintf("%s:%s:%s", scope, provider, rand.Text()), platform.Current(r).UserID, searchSubmission{SitePages: sitePages}); err != nil {
 					return err
 				}
 			}

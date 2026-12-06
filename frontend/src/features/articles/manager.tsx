@@ -147,7 +147,8 @@ export function ArticleManager() {
         {jobs.items.map((j) => (
           <div className="article-job-row" key={j.id}>
             <span>
-              {kinds[j.kind]} {j.provider}
+              {j.dedupe_key?.startsWith("manual-site:") ? tr("更新基础站点信息") : kinds[j.kind]}{" "}
+              {j.provider}
             </span>
             <Tag
               color={j.status === "failed" ? "red" : j.status === "succeeded" ? "green" : "default"}
@@ -160,6 +161,12 @@ export function ArticleManager() {
                 (j.result.submitted !== undefined
                   ? `${tr("已提交链接数")} ${j.result.submitted}`
                   : "")}
+              {j.error_message && j.result.total !== undefined && (
+                <small>
+                  {" "}
+                  {tr("已提交链接数")} {j.result.submitted}/{j.result.total}
+                </small>
+              )}
             </span>
             <time>{new Date(j.created_at).toLocaleString()}</time>
           </div>

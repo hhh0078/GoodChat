@@ -402,3 +402,63 @@ func TestSearchProviderContracts(t *testing.T) {
 		t.Fatal("空白覆盖密钥")
 	}
 }
+
+// TestSitePageSubmission 验证站点栏目从公开地图读取，排除文章详情与外域，并保留百度部分接收回执。
+func TestSitePageSubmission(t *testing.T) {
+	f := newArticleFixture(t)
+	ctx := context.Background()
+	baidu, _ := f.s.secret("baidu-test-key", "baidu", false)
+	index, _ := f.s.secret("indexnow-test-key", "indexnow", false)
+	if _, err := f.db.Exec(ctx, "UPDATE site_article_settings SET baidu_enabled=true,baidu_token_cipher=$1,indexnow_enabled=true,indexnow_key_cipher=$2,google_enabled=true", baidu, index); err != nil {
+		t.Fatal(err)
+	}
+	if code, _ := f.request(t, "POST", "platform/article-sync-site", nil, false); code != http.StatusForbidden {
+		t.Fatal("站点提交缺少平台权限校验", code)
+	}
+	if code, _ := f.request(t, "POST", "platform/article-sync-site", nil, true); code != http.StatusOK {
+		t.Fatal("站点栏目提交未入队", code)
+	}
+	calls := map[string]int{}
+	want := []string{"https://goodchat.example/zh-CN/features", "https://goodchat.example/en/solutions", "https://goodchat.example/zh-CN/articles"}
+	f.s.client = &http.Client{Transport: searchTransport(func(r *http.Request) (*http.Response, error) {
+		host := r.URL.Hostname()
+		calls[host]++
+		var body string
+		switch host {
+		case "goodchat.example":
+			if r.Method != http.MethodGet || r.URL.Path != "/sitemap.xml" {
+				t.Fatal("未读取官网地图", r.Method, r.URL.Path)
+			}
+			body = `<urlset><url><loc>https://goodchat.example/zh-CN/features</loc></url><url><loc>https://goodchat.example/en/solutions</loc></url><url><loc>https://goodchat.example/en/articles/example</loc></url><url><loc>https://other.example/en/help</loc></url><url><loc>https://goodchat.example/zh-CN/features</loc></url><url><loc>https://goodchat.example/zh-CN/articles</loc></url></urlset>`
+		case "data.zz.baidu.com":
+			raw, _ := io.ReadAll(r.Body)
+			if string(raw) != strings.Join(want, "\n") {
+				t.Fatal("百度提交网址不匹配", string(raw))
+			}
+			body = `{"success":2,"remain":0}`
+		case "api.indexnow.org":
+			var input struct {
+				URLs []string `json:"urlList"`
+			}
+			if e := json.NewDecoder(r.Body).Decode(&input); e != nil || strings.Join(input.URLs, "\n") != strings.Join(want, "\n") {
+				t.Fatal("IndexNow 提交网址不匹配", input.URLs)
+			}
+		default:
+			t.Fatal("基础栏目不应调用其他来源", host)
+		}
+		return &http.Response{StatusCode: http.StatusOK, Body: io.NopCloser(strings.NewReader(body))}, nil
+	})}
+	for range 2 {
+		if worked, e := f.s.runOne(ctx); e != nil || !worked {
+			t.Fatal("站点栏目任务未完成", worked, e)
+		}
+	}
+	if worked, e := f.s.runOne(ctx); e != nil || worked || len(calls) != 3 || calls["data.zz.baidu.com"] != 1 {
+		t.Fatal("部分接收后不应重复提交", worked, e, calls)
+	}
+	var status, code string
+	var accepted, total int
+	if e := f.db.QueryRow(ctx, "SELECT status,error_code,(result->>'submitted')::int,(result->>'total')::int FROM site_article_jobs WHERE provider='baidu'").Scan(&status, &code, &accepted, &total); e != nil || status != "failed" || code != "baidu_submit_partial" || accepted != 2 || total != 3 {
+		t.Fatal("百度的部分接收记录不正确", status, code, accepted, total, e)
+	}
+}

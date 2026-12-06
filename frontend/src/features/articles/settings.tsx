@@ -1,7 +1,7 @@
 /** 文件作用说明：分别管理每日文章计划和搜索引擎凭据，私密配置仅显示是否已保存。 */
 "use client";
 import { showRequestError } from "@/lib/request-error";
-import { Alert, App, Button, Checkbox, Drawer, Form, Input, Select, Switch } from "antd";
+import { Alert, App, Button, Checkbox, Drawer, Form, Input, Select, Space, Switch } from "antd";
 import { useEffect, useState, useRef } from "react";
 import { api } from "@/lib/api";
 import { languageNames, locales, availableTimezones } from "@/i18n/preferences";
@@ -25,7 +25,7 @@ export function ArticleSettingsDrawer({
   const [form] = Form.useForm();
   const [settings, setSettings] = useState<ArticleSettings | null>(null);
   const [busy, setBusy] = useState(false);
-  const [pending, setPending] = useState(false);
+  const [pending, setPending] = useState<"generate" | "sync" | "sync-site" | undefined>();
   useEffect(() => {
     if (!section) return;
     let alive = true;
@@ -64,10 +64,10 @@ export function ArticleSettingsDrawer({
     }
   }
   /** run 主动建立一项生成或提交任务，不把排队当成实际成功。 */
-  async function run() {
-    setPending(true);
+  async function run(action: "generate" | "sync" | "sync-site") {
+    setPending(action);
     try {
-      await api(section === "ai" ? "/platform/article-generate" : "/platform/article-sync", {
+      await api(`/platform/article-${action}`, {
         method: "POST",
       });
       message.success(tr("任务已排队，请查看执行记录。"));
@@ -75,7 +75,7 @@ export function ArticleSettingsDrawer({
     } catch (e) {
       showRequestError(e);
     } finally {
-      setPending(false);
+      setPending(undefined);
     }
   }
   const configured = (yes?: boolean) => (yes ? tr("已配置，留空保留") : tr("尚未配置"));
@@ -142,8 +142,8 @@ export function ArticleSettingsDrawer({
               {settings?.next_run_at && new Date(settings.next_run_at).toLocaleString()}
             </p>
             <Button
-              onClick={() => void run()}
-              loading={pending}
+              onClick={() => void run("generate")}
+              loading={pending === "generate"}
               disabled={!settings?.ai_configured}
             >
               {tr("立即生成一篇")}
@@ -211,9 +211,27 @@ export function ArticleSettingsDrawer({
                 placeholder={configured(settings?.google_credentials_configured)}
               />
             </Form.Item>
-            <Button onClick={() => void run()} loading={pending}>
-              {tr("提交全部已发布文章")}
-            </Button>
+            <Space wrap>
+              <Button
+                onClick={() => void run("sync")}
+                loading={pending === "sync"}
+                disabled={!!pending}
+              >
+                {tr("提交全部已发布文章")}
+              </Button>
+              <Button
+                onClick={() => void run("sync-site")}
+                loading={pending === "sync-site"}
+                disabled={
+                  !!pending || !settings || (!settings.baidu_enabled && !settings.indexnow_enabled)
+                }
+              >
+                {tr("更新基础站点信息")}
+              </Button>
+            </Space>
+            <p className="muted">
+              {tr("将站点地图中的官网栏目提交至已启用的百度和 IndexNow，不重复提交文章详情。")}
+            </p>
           </>
         )}
       </Form>

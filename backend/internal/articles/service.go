@@ -49,6 +49,7 @@ func (s *Service) Register(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/v1/platform/article-jobs", s.auth.RequirePlatform(s.listJobs))
 	mux.HandleFunc("POST /api/v1/platform/article-generate", s.auth.RequirePlatform(s.generateNow))
 	mux.HandleFunc("POST /api/v1/platform/article-sync", s.auth.RequirePlatform(s.syncNow))
+	mux.HandleFunc("POST /api/v1/platform/article-sync-site", s.auth.RequirePlatform(s.syncSitePages))
 }
 
 // queryArticles 将查询结果固定为受控字段，避免列表携带整个Markdown正文。

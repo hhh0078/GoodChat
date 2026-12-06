@@ -1,0 +1,327 @@
+/* 文件作用说明：定义功能页和场景页共用的响应式版式、截图容器和接待流程。 */
+.page {
+  --accent: #174fd9;
+  --ink: #111a2c;
+  --body: #455470;
+  --border: #dce5f7;
+  --wash: #f3f7ff;
+  color: var(--ink);
+}
+.featureHero,
+.solutionHero {
+  padding: clamp(52px, 6.6vw, 106px) 0;
+  border-bottom: 1px solid var(--border);
+  background: linear-gradient(140deg, #fff 32%, #eff5ff 100%);
+}
+.solutionHero {
+  background: linear-gradient(140deg, #fff 24%, #eaf2ff 100%);
+}
+.heroGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 0.88fr) minmax(0, 1.12fr);
+  gap: clamp(35px, 5vw, 80px);
+  align-items: center;
+}
+.heroCopy {
+  max-width: 620px;
+}
+.eyebrow {
+  margin: 0 0 13px;
+  color: var(--accent);
+  font-weight: 650;
+  font-size: 0.875rem;
+  letter-spacing: 0.035em;
+}
+.heroCopy h1 {
+  margin: 0;
+  font-size: clamp(2.45rem, 4.3vw, 4.45rem);
+  line-height: 1.09;
+  letter-spacing: -0.058em;
+  text-wrap: balance;
+  overflow-wrap: break-word;
+}
+.heroCopy .lead {
+  max-width: 53ch;
+  margin: 24px 0 0;
+  color: var(--body);
+  font-size: clamp(1rem, 1.5vw, 1.21rem);
+  line-height: 1.68;
+}
+.actions {
+  display: flex;
+  align-items: stretch;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 28px;
+}
+.primary,
+.secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-height: 47px;
+  padding: 9px 18px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  font-size: 0.94rem;
+  font-weight: 650;
+  text-decoration: none;
+  transition:
+    background 160ms,
+    border-color 160ms;
+}
+.primary {
+  background: var(--accent);
+  color: white;
+}
+.primary:hover {
+  background: #0c389f;
+  color: white;
+}
+.secondary {
+  border-color: var(--border);
+  background: white;
+  color: var(--accent);
+}
+.secondary:hover {
+  border-color: #97b2f8;
+  color: #0c389f;
+}
+.page a:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+}
+.frame {
+  min-width: 0;
+  margin: 0;
+  padding: clamp(8px, 1vw, 14px);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  background: white;
+  box-shadow: 0 14px 36px #28466913;
+}
+.frame img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid #e6edf8;
+  border-radius: 10px;
+}
+.frame figcaption {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 5px 14px;
+  margin: 10px 2px 1px;
+  color: var(--body);
+  line-height: 1.4;
+  font-size: 0.77rem;
+}
+.frame figcaption span {
+  color: #516181;
+}
+.templateStack {
+  position: relative;
+  padding: 0 32px 18px 0;
+}
+.phone {
+  position: absolute;
+  width: clamp(82px, 27%, 174px);
+  height: auto;
+  bottom: 0;
+  right: 0;
+  padding: 5px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: white;
+  box-shadow: 0 12px 26px #28466933;
+}
+.body {
+  padding-bottom: clamp(52px, 7vw, 106px);
+}
+.directory {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  padding: clamp(20px, 3.4vw, 36px) 0;
+  border-bottom: 1px solid var(--border);
+}
+.directory a {
+  display: flex;
+  min-height: 50px;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 13px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  color: var(--ink);
+  font-size: 0.935rem;
+  font-weight: 600;
+  transition:
+    background 160ms,
+    border-color 160ms;
+}
+.directory a > span:first-child {
+  color: var(--accent);
+}
+.directory a:hover {
+  border-color: #97b2f8;
+  background: var(--wash);
+  color: var(--accent);
+}
+.detail {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: center;
+  gap: clamp(32px, 7vw, 102px);
+  padding: clamp(48px, 7vw, 96px) 0;
+  border-bottom: 1px solid var(--border);
+  scroll-margin-top: 28px;
+}
+.detailCopy {
+  min-width: 0;
+  max-width: 57ch;
+}
+.detailCopy h2,
+.cta h2 {
+  margin: 0;
+  font-size: clamp(1.725rem, 3vw, 2.8rem);
+  line-height: 1.17;
+  letter-spacing: -0.041em;
+  text-wrap: balance;
+  overflow-wrap: break-word;
+}
+.detailCopy h2 + p,
+.cta h2 + p {
+  margin: 16px 0 0;
+  color: var(--body);
+  font-size: 1.02rem;
+  line-height: 1.65;
+}
+.reverse > :last-child {
+  grid-row: 1;
+  grid-column: 1;
+}
+.reverse > .detailCopy {
+  grid-column: 2;
+}
+.checkList,
+.flow {
+  list-style: none;
+}
+.checkList,
+.scenarioSteps {
+  display: grid;
+  gap: 11px;
+  margin: 22px 0 0;
+  padding: 0;
+  color: var(--body);
+  line-height: 1.55;
+}
+.checkList li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: baseline;
+  gap: 9px;
+}
+.checkList li > span:first-child {
+  color: var(--accent);
+}
+.flow {
+  display: grid;
+  gap: 13px;
+  margin: 0;
+  padding: clamp(20px, 3.6vw, 44px);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  background: var(--wash);
+}
+.flow li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 13px;
+  align-items: center;
+  min-height: 63px;
+  padding: 13px;
+  border-radius: 11px;
+  border: 1px solid var(--border);
+  background: #fff;
+  font-size: clamp(0.96rem, 1.5vw, 1.19rem);
+}
+.flow li > span {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  color: var(--accent);
+  background: var(--wash);
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.scenarioSteps {
+  padding-inline-start: 1.5rem;
+}
+.scenarioSteps li {
+  padding-inline-start: 4px;
+}
+.scenarioSteps li::marker {
+  font-weight: 700;
+  color: var(--accent);
+}
+.inlineLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 44px;
+  margin-top: 14px;
+  font-weight: 650;
+  color: var(--accent);
+}
+.inlineLink:hover {
+  text-decoration: underline;
+}
+.cta {
+  display: flex;
+  justify-content: space-between;
+  gap: 18px 34px;
+  align-items: center;
+  margin-top: clamp(32px, 6vw, 80px);
+  padding: clamp(23px, 4vw, 48px);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  background: var(--wash);
+}
+.cta .actions {
+  flex-shrink: 0;
+  margin: 0;
+}
+@media (max-width: 900px) {
+  .directory {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .cta {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+@media (max-width: 760px) {
+  .heroGrid,
+  .detail {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .reverse > :last-child,
+  .reverse > .detailCopy {
+    grid-row: auto;
+    grid-column: auto;
+  }
+  .templateStack {
+    padding-right: 20px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .page a {
+    transition: none;
+  }
+}
